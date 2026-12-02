@@ -49,6 +49,10 @@ final class LanguageContextTest extends TestCase
         self::assertSame(2 === \count($expected), $context->fallsBack());
     }
 
+    /**
+     * Back office display order: the current language, the fallback one, then the other
+     * site languages in the site order, without duplicates.
+     */
     public function testTheDisplayLanguagesAreTheCurrentTheFallbackThenTheSiteOnes(): void
     {
         $site = new Site();
