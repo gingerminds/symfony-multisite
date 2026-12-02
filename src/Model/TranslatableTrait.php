@@ -107,6 +107,11 @@ trait TranslatableTrait
         return null !== $fallbackId ? $this->findTranslation($fallbackId) : null;
     }
 
+    /**
+     * The translation to display in the back office: in the current language, else the
+     * fallback (default) one, else the other site languages in order; without them, the
+     * translation of the lowest language id. Null only without translation.
+     */
     public function getDisplayTranslation(): ?TranslationInterface
     {
         foreach (null !== $this->displayLanguages ? ($this->displayLanguages)() : [] as $id) {

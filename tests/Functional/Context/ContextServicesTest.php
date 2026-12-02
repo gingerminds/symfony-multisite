@@ -155,6 +155,8 @@ final class ContextServicesTest extends ApiTestCase
     }
 
     /**
+     * A new, unpersisted article with one translation per language, in the given order.
+     *
      * @param array<string, Language> $languages by ISO code
      */
     private function article(array $languages): Article
@@ -168,6 +170,9 @@ final class ContextServicesTest extends ApiTestCase
         return $article;
     }
 
+    /**
+     * A new article translation in `$language`, titled `title <iso>` with the slug `slug-<iso>`.
+     */
     private function translation(Language $language, string $iso): ArticleTranslation
     {
         $translation = new ArticleTranslation();
