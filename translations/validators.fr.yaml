@@ -1,3 +1,4 @@
 gingerminds_multisite:
     translation:
         slug_not_unique: Ce slug est déjà utilisé.
+        at_least_one_required: Au moins une langue doit être renseignée.

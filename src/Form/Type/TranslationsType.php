@@ -18,6 +18,7 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;
 use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\Count;
 use Symfony\Component\Validator\Constraints\Valid;
 
 /**
@@ -26,8 +27,10 @@ use Symfony\Component\Validator\Constraints\Valid;
  * languages (every language without current site), payload keyed by language id
  * (`translations[<language id>][<field>]`, as the Laravel form component).
  *
- * The default language translation is required and always validated; an optional
- * one left empty is neither created nor validated, and removed when it existed.
+ * No language is required, but at least one translation must remain: a language
+ * filled in is validated, one left empty is neither created nor validated, and
+ * removed when it existed. A persisted translation in a language absent from the
+ * form is kept and counts.
  *
  * @extends AbstractType<Collection<int, TranslationInterface>>
  */
@@ -43,21 +46,17 @@ class TranslationsType extends AbstractType implements DataMapperInterface
     {
         /** @var list<LanguageInterface> $languages */
         $languages = $options['languages'];
-        /** @var LanguageInterface|null $default */
-        $default = $options['default_language'];
         /** @var class-string<TranslationInterface>|null $translationClass */
         $translationClass = $builder->getFormFactory()->createBuilder($options['entry_type'], null, $options['entry_options'])->getDataClass();
 
         foreach ($languages as $language) {
-            $isDefault = $language === $default;
-
             $builder->add((string) $language->getId(), $options['entry_type'], [
                 'label' => false,
                 ...$options['entry_options'],
-                'required' => $isDefault,
+                'required' => false,
                 'constraints' => [new Valid()],
-                // An optional language left empty is not validated (nor saved, see mapFormsToData()).
-                'validation_groups' => static fn (FormInterface $form): array => $isDefault || !self::isBlank($form) ? self::rootGroups($form) : [],
+                // A language left empty is not validated (nor saved, see mapFormsToData()).
+                'validation_groups' => static fn (FormInterface $form): array => self::isBlank($form) ? [] : self::rootGroups($form),
                 'empty_data' => static function () use ($translationClass, $language): ?TranslationInterface {
                     if (null === $translationClass) {
                         return null;
@@ -71,7 +70,6 @@ class TranslationsType extends AbstractType implements DataMapperInterface
             ]);
         }
 
-        $builder->setAttribute('default_language', $default);
         $builder->setDataMapper($this);
     }
 
@@ -109,9 +107,10 @@ class TranslationsType extends AbstractType implements DataMapperInterface
                     return \in_array($default, $languages, true) ? $default : ($languages[0] ?? null);
                 },
                 'label' => false,
-                // Each language entry sets its own (`required` is inherited: the default language one only).
-                'required' => true,
+                'required' => false,
                 'error_bubbling' => false,
+                // Checked on the owner translations once mapped (mapFormsToData()).
+                'constraints' => [new Count(min: 1, minMessage: 'gingerminds_multisite.translation.at_least_one_required')],
             ])
             ->setAllowedTypes('entry_options', 'array')
             ->setAllowedTypes('languages', 'array')
@@ -146,10 +145,9 @@ class TranslationsType extends AbstractType implements DataMapperInterface
                 continue;
             }
 
-            $isDefault = $form->getParent()?->getConfig()->getAttribute('default_language') === $translation->getLanguage();
             $exists = $owner->getTranslations()->contains($translation);
 
-            if (!$isDefault && self::isBlank($form)) {
+            if (self::isBlank($form)) {
                 if ($exists) {
                     $owner->removeTranslation($translation);
                 }

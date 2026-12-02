@@ -19,12 +19,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   card of the user form for a super admin or the holders of the new `assign sites` permission;
   `sites` filter of the user list and API. See
   `docs/SiteAccess.md`.
+- `TranslatableInterface::getDisplayTranslation()` (`TranslatableTrait`): the translation shown in
+  the back office, in the current language, else the fallback (default) one, else the other
+  languages of the site in order, else the lowest language id; null only without translation
+  (`LanguageContext::displayIds()`, given by `ContextEntityListener`). `getCurrentTranslation()`
+  and `getTranslation()` (API) are unchanged.
 - `unknown_host` option: a request whose host matches no site (and without `X-Site-Id`) falls
   back to the first site (`first_site`, default) or is a 404 (`not_found`); the admin always
   falls back.
 
 ### Changed
 
+- **Every language of `TranslationsType` is optional** (`gingerminds/laravel-multisite` #50806):
+  the default language is no longer required (no `*` on its tab), a language filled in is
+  validated, one left empty is neither created nor validated and its existing translation is
+  removed, the default language one too. At least one translation must remain
+  (`gingerminds_multisite.translation.at_least_one_required`, `validators` domain); a persisted
+  translation in a language absent from the form counts. `default_language` only flags the
+  language in the view (`translation_languages[<id>].default`).
+- **BC break** — `TranslatableInterface` gets `getDisplayTranslation()` and
+  `setTranslationLanguages(\Closure $languageIds, ?\Closure $displayLanguageIds = null)`: an entity
+  implementing it without `TranslatableTrait` must add them.
 - **BC break** — requires `gingerminds/symfony-core` ^1.10.1:
   - the bundle extends the core `AbstractResourceBundle`: the site and language admin resources are
     registered on load (below the project `gingerminds_core.resources`), `resources.*.api: false`

@@ -14,11 +14,14 @@ $builder->add('translations', TranslationsType::class, [
 ```
 
 - **Languages**: those of the current site (every language without site); option `languages`
-  to pass others, `default_language` for the required one (default: the site default language).
-- **The default language is required**: its tab has a `*`, its fields are required and always
-  validated (`#[Assert\NotBlank]` etc. on the translation entity).
-- **An optional language left empty** is neither created nor validated; an existing translation
-  emptied is removed. A language started is validated as the default one.
+  to pass others. `default_language` (default: the site default language) only flags it in the
+  view (`translation_languages[<id>].default`).
+- **No language is required**, but at least one translation must remain: otherwise the error
+  `gingerminds_multisite.translation.at_least_one_required` (`validators` domain) is shown under
+  the tabs. A persisted translation in a language absent from the form counts.
+- **A language filled in** is fully validated (`#[Assert\NotBlank]` etc. on the translation
+  entity); **a language left empty** is neither created nor validated, and an existing
+  translation emptied is removed, the default language one too.
 - **Payload** (admin and API), keyed by language id, as the Laravel form component:
   `translations[<language id>][title]`.
 - **Rendering**: global form theme `@GingermindsMultisite/form/translations_theme.html.twig`, no

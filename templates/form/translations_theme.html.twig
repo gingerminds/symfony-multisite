@@ -1,6 +1,6 @@
 {#
- # TranslationsType: one tab per language (ISO code, `*` on the required default
- # language, an alert icon when the tab has errors), the first invalid tab open.
+ # TranslationsType: one tab per language (ISO code, an alert icon when the tab has
+ # errors), the first invalid tab open.
  # Registered as a global form theme by the bundle.
  #}
 {%- block gingerminds_translations_row -%}
@@ -28,7 +28,6 @@
                             role="tab" aria-controls="{{ child.vars.id }}-pane" aria-selected="{{ is_active ? 'true' : 'false' }}"
                             title="{{ language.label }}">
                         {{- language.iso|upper -}}
-                        {%- if language.default %} <span class="text-danger" aria-hidden="true">*</span>{% endif -%}
                         {%- if not child.vars.valid %} <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{% endif -%}
                     </button>
                 </li>
