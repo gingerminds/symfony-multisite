@@ -72,6 +72,22 @@ class LanguageContext implements ResetInterface
     }
 
     /**
+     * Ids of the languages to display a translation in the back office, best first: the
+     * current one, the fallback one, then the other languages of the current site in order.
+     *
+     * @return list<int>
+     */
+    public function displayIds(): array
+    {
+        $languages = [$this->current(), $this->fallback(), ...($this->siteContext->site()?->getLanguages() ?? [])];
+
+        return array_values(array_unique(array_filter(
+            array_map(static fn (?LanguageInterface $language): ?int => $language?->getId(), $languages),
+            static fn (?int $id): bool => null !== $id,
+        )));
+    }
+
+    /**
      * Forces the languages, instead of resolving them from the request.
      */
     public function setLanguages(?LanguageInterface $current, ?LanguageInterface $fallback = null): void

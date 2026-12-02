@@ -41,9 +41,18 @@ interface TranslatableInterface
     public function getTranslation(LanguageInterface|int|null $language = null, bool $fallback = true): ?TranslationInterface;
 
     /**
-     * Ids of the languages to try, best first (set by ContextEntityListener).
-     *
-     * @param \Closure(): list<int> $languageIds
+     * The translation to display in the back office: in the current language, else the
+     * fallback (default) one, else the other site languages in order; without them, the
+     * translation of the lowest language id. Null only without translation.
      */
-    public function setTranslationLanguages(\Closure $languageIds): void;
+    public function getDisplayTranslation(): ?TranslationInterface;
+
+    /**
+     * Ids of the languages to try, best first, for the current translation and for the back
+     * office display (set by ContextEntityListener).
+     *
+     * @param \Closure(): list<int>        $languageIds
+     * @param (\Closure(): list<int>)|null $displayLanguageIds
+     */
+    public function setTranslationLanguages(\Closure $languageIds, ?\Closure $displayLanguageIds = null): void;
 }

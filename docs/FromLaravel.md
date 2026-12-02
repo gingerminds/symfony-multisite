@@ -27,11 +27,11 @@ translations. Same database schema. This page maps each concept; see also the co
 | `ApiHeaderParameterRegistry::register(trait)` | `#[SiteScoped]` / `#[LanguageScoped]` attributes | Implied by the context interfaces. |
 | `SiteContextedModelTrait` (global scope + `creating`) | `SiteContextedInterface` / `SiteContextedTrait` + `gingerminds_site` Doctrine filter + `prePersist` | |
 | `LanguageContextedModelTrait` (global scope) | `LanguageContextedInterface` / `LanguageContextedTrait` + `gingerminds_language` Doctrine filter | |
-| `TranslatableModelTrait` (`translations`, `currentTranslation`, `translation()`) | `TranslatableInterface` / `TranslatableTrait` (`getTranslations()`, `getCurrentTranslation()`, `getTranslation()`) | Mapping automatic. Fallback to the default language as Laravel, optional on the API (`translation_fallback`). |
+| `TranslatableModelTrait` (`translations`, `currentTranslation`, `translation()`, `displayTranslation()`) | `TranslatableInterface` / `TranslatableTrait` (`getTranslations()`, `getCurrentTranslation()`, `getTranslation()`, `getDisplayTranslation()`) | Mapping automatic. Fallback to the default language as Laravel, optional on the API (`translation_fallback`). |
 | `$translationModel` property | `getTranslationEntityClass()` | Default `<Entity>Translation`. |
 | `TranslationModelTrait` (`language()`, `isFor()`) | `TranslationInterface` / `TranslationTrait` | `<owner>_id` + `language_id`, as `getForeignKey()`. |
 | `HasTranslatedTitleAndSlugTrait` | same name | `getTitle()`, `getSlug()`, `getSwitchLang()`. |
-| `syncTranslations()` + `<x-...form.inputs.translations>` | `TranslationsType` | Same payload: `translations[<language id>][<field>]`. |
+| `syncTranslations()` + `<x-...form.inputs.translations>` + `ValidatesTranslationsPresenceTrait` | `TranslationsType` | Same payload: `translations[<language id>][<field>]`. Every language optional, at least one filled in. |
 | `AbstractTranslatableResourceRequest`, `BuildsTranslationAttributesTrait` | `TranslationsType` | Errors shown in the language tab. |
 | `HandlesSlugUniquenessTrait` | `#[UniqueTranslationSlug]` | |
 | `uniqueCodeRule()` | `#[UniqueEntity(fields: ['site', 'code'])]` | |
