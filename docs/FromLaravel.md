@@ -15,7 +15,7 @@ translations. Same database schema. This page maps each concept; see also the co
 | `ResourceResolver` (`resources.site\|language`) | `gingerminds_multisite.resources.site\|language` (`entity`, `controller`, `form`) | Registered as core resources. |
 | `Site`, `Language` models | `Site` / `BaseSite` / `SiteInterface`, `Language` / `BaseLanguage` / `LanguageInterface` | Overridable like the core entities. |
 | `site_language` pivot (`is_default`), `SiteFrontUrl` | `SiteLanguage`, `SiteFrontUrl` entities | Same tables and columns. |
-| `encrypted:array` cast (`APP_KEY`) | `CredentialsEncryptor` (libsodium, `APP_SECRET`) | The Laravel encrypted credentials cannot be decrypted: paste them again. |
+| `encrypted:array` cast (`APP_KEY`) | `#[Encrypted]` JSON column (Symfony KeyManagement) | The Laravel encrypted credentials cannot be decrypted: paste them again. |
 | Migrations shipped by the package | `doctrine:migrations:diff` in the project | Same schema. |
 | `SiteController`, `LanguageController`, Blade views | Core `AbstractCrudController` (empty controllers), Twig templates | Administration menu section. |
 | `SiteRequest`, `LanguageRequest` | `SiteType`, `LanguageType` + validator constraints | snake_case field names. |

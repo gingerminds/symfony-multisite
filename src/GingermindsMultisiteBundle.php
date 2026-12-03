@@ -20,6 +20,7 @@ use Gingerminds\MultisiteBundle\Security\SiteAccess;
 use Symfony\Bundle\MakerBundle\MakerBundle;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Exception\LogicException;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 /**
@@ -79,7 +80,6 @@ final class GingermindsMultisiteBundle extends AbstractResourceBundle
         $parameters->set('gingerminds_multisite.translation.enabled', $config['translation']['enabled']);
         $parameters->set('gingerminds_multisite.translation.cache_ttl', $config['translation']['cache_ttl']);
         $parameters->set('gingerminds_multisite.translation.log_channel', $config['translation']['log_channel']);
-        $parameters->set('gingerminds_multisite.translation.encryption_key', $config['translation']['encryption_key']);
         $parameters->set('gingerminds_multisite.translation_fallback', $config['translation_fallback']);
         $parameters->set('gingerminds_multisite.unknown_host', $config['unknown_host']);
 
@@ -99,6 +99,23 @@ final class GingermindsMultisiteBundle extends AbstractResourceBundle
                 'filters' => [
                     SiteFilter::NAME => ['class' => SiteFilter::class, 'enabled' => false],
                     LanguageFilter::NAME => ['class' => LanguageFilter::class, 'enabled' => false],
+                ],
+            ],
+        ]);
+
+        // Without KeyManagementBundle, #[Encrypted] would be ignored: the credentials stored in clear.
+        if (!$builder->hasExtension('key_management')) {
+            throw new LogicException(
+                'GingermindsMultisiteBundle encrypts the Google credentials with Symfony KeyManagement: register '
+                . 'Symfony\\Component\\KeyManagement\\KeyManagementBundle and configure "key_management.clients".',
+            );
+        }
+
+        // The bundle entities are not in the project services: the encrypted type is declared here.
+        $builder->prependExtensionConfig('key_management', [
+            'doctrine_dbal' => [
+                'types' => [
+                    'gingerminds_multisite_google_credentials' => ['type' => 'json', 'key' => SiteInterface::GOOGLE_CREDENTIALS_KEY],
                 ],
             ],
         ]);

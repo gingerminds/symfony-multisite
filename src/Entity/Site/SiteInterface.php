@@ -10,6 +10,11 @@ use Gingerminds\MultisiteBundle\Entity\Language\LanguageInterface;
 
 interface SiteInterface extends ResourceInterface
 {
+    /**
+     * KMS key (`key_management.clients`) encrypting the Google service account credentials.
+     */
+    public const string GOOGLE_CREDENTIALS_KEY = 'gingerminds_multisite.google_credentials';
+
     public function getId(): ?int;
 
     public function getCode(): ?string;
@@ -61,11 +66,16 @@ interface SiteInterface extends ResourceInterface
     public function setGoogleDriveFileId(?string $fileId): void;
 
     /**
-     * Google service account credentials, encrypted (CredentialsEncryptor).
+     * Google service account credentials (decoded JSON), encrypted at rest (#[Encrypted]).
+     *
+     * @return array<string, mixed>|null
      */
-    public function getEncryptedGoogleCredentials(): ?string;
+    public function getGoogleCredentials(): ?array;
 
-    public function setEncryptedGoogleCredentials(?string $credentials): void;
+    /**
+     * @param array<string, mixed>|null $credentials
+     */
+    public function setGoogleCredentials(?array $credentials): void;
 
     public function hasGoogleCredentials(): bool;
 }

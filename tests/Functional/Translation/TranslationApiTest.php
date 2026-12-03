@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Gingerminds\MultisiteBundle\Tests\Functional\Translation;
 
 use Gingerminds\MultisiteBundle\Entity\Site\Site;
-use Gingerminds\MultisiteBundle\Security\CredentialsEncryptor;
 use Gingerminds\MultisiteBundle\Tests\Application\Translation\FakeTranslationSource;
 use Gingerminds\MultisiteBundle\Tests\Functional\ApiTestCase;
 use Symfony\Contracts\Cache\CacheInterface;
@@ -147,7 +146,7 @@ final class TranslationApiTest extends ApiTestCase
     {
         $site = $this->fixtures->site($code, url: $url);
         $site->setGoogleDriveFileId('drive-' . $code);
-        $site->setEncryptedGoogleCredentials(self::getContainer()->get(CredentialsEncryptor::class)->encrypt(self::CREDENTIALS));
+        $site->setGoogleCredentials(self::CREDENTIALS);
         self::getContainer()->get('doctrine')->getManager()->flush();
 
         return $site;

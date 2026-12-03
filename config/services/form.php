@@ -21,7 +21,6 @@ return static function (ContainerConfigurator $container): void {
         ->args([
             service('gingerminds_core.resource_registry'),
             param('gingerminds_multisite.translation.enabled'),
-            service('gingerminds_multisite.security.credentials_encryptor'),
         ])
         ->tag('form.type');
     $services->set('gingerminds_multisite.form.extension.user_sites', UserSitesTypeExtension::class)

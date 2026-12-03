@@ -9,15 +9,37 @@ first: this bundle registers its resources, menu entries, permissions and cache 
 composer require gingerminds/symfony-multisite
 ```
 
-Register it after the core (Flex does it for you) in `config/bundles.php`:
+Register it after the core (Flex does it for you) in `config/bundles.php`, with Symfony's
+KeyManagementBundle, which encrypts the Google credentials of the sites (the bundle refuses to
+boot without it):
 
 ```php
 return [
     // ...
+    Symfony\Component\KeyManagement\KeyManagementBundle::class => ['all' => true],
     Gingerminds\CoreBundle\GingermindsCoreBundle::class => ['all' => true],
     Gingerminds\MultisiteBundle\GingermindsMultisiteBundle::class => ['all' => true],
 ];
 ```
+
+Then give KeyManagement a client holding the `gingerminds_multisite.google_credentials` key. The
+simplest one is a local libsodium key (32 random bytes, base64url), kept out of the repository:
+
+```bash
+php -r 'echo rtrim(strtr(base64_encode(random_bytes(32)), "+/", "-_"), "="), "\n";'
+bin/console secrets:set KEY_MANAGEMENT_DSN   # sodium://?keys[gingerminds_multisite.google_credentials]=<key>
+```
+
+```yaml
+# config/packages/key_management.yaml
+key_management:
+    clients: '%env(KEY_MANAGEMENT_DSN)%'
+```
+
+The key must stay stable: losing or changing it makes the saved credentials unreadable. A cloud
+KMS (AWS, Google Cloud, Azure, Vault...) works too: see the
+[KeyManagement documentation](https://symfony.com/doc/current/components/key-management.html).
+The component is experimental in Symfony 8.2.
 
 ## 2. Routes
 
@@ -41,7 +63,8 @@ bin/console doctrine:migrations:migrate
 ```
 
 Tables: `sites`, `languages`, `site_language` (`is_default`), `site_front_urls` — the same schema
-as `gingerminds/laravel-multisite`.
+as `gingerminds/laravel-multisite`, except `sites.google_service_account_credentials`, binary
+(encrypted JSON).
 
 ## 4. Permissions
 
@@ -66,9 +89,8 @@ gingerminds_multisite:
         enabled: '%env(bool:GINGERMINDS_MULTISITE_TRANSLATION_ENABLED)%'
 ```
 
-The Google service account credentials are encrypted with `APP_SECRET`: it must be set (the
-bundle refuses an empty key) and stable — changing it makes the saved credentials unreadable.
-See [Front translations](Translations.md).
+The Google service account credentials are encrypted with the KeyManagement key of
+[step 1](#1-require-the-bundle). See [Front translations](Translations.md).
 
 `google/apiclient` ships a client for every Google API (hundreds of MB). Keep only Drive:
 

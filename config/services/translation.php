@@ -31,7 +31,6 @@ return static function (ContainerConfigurator $container): void {
         ->args([
             service('gingerminds_multisite.translation.source'),
             service('gingerminds_multisite.translation.parser'),
-            service('gingerminds_multisite.security.credentials_encryptor'),
             service('gingerminds_multisite.translation_cache'),
             param('gingerminds_multisite.translation.enabled'),
             param('gingerminds_multisite.translation.cache_ttl'),

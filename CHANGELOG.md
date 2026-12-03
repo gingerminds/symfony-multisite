@@ -31,6 +31,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Requires Symfony 8.2 and `gingerminds/symfony-core` 1.11 (CSRF listener of Symfony 8.2).
+- **The Google service account credentials are encrypted by Doctrine** with the `#[Encrypted]`
+  attribute of Symfony KeyManagement (experimental in 8.2), key
+  `gingerminds_multisite.google_credentials` (`SiteInterface::GOOGLE_CREDENTIALS_KEY`), instead of
+  `CredentialsEncryptor`. BC breaks:
+  - `KeyManagementBundle` must be registered, with a `key_management.clients` client holding that
+    key (see `docs/Installation.md`); the bundle refuses to boot without it;
+  - `sites.google_service_account_credentials` is a binary column (schema migration), the values
+    encrypted with `APP_SECRET` cannot be read anymore: paste the JSON keys again;
+  - `getEncryptedGoogleCredentials()` / `setEncryptedGoogleCredentials(?string)` are replaced by
+    `getGoogleCredentials()` / `setGoogleCredentials(?array)` (decoded JSON);
+  - removed: `CredentialsEncryptor`, `CredentialsEncryptionException`, the
+    `translation.encryption_key` option and the `ext-sodium` requirement;
+  - requires `doctrine/doctrine-bundle` 3.4 and `doctrine/orm` 3.8.
 - **Every language of `TranslationsType` is optional** (`gingerminds/laravel-multisite` #50806):
   the default language is no longer required (no `*` on its tab), a language filled in is
   validated, one left empty is neither created nor validated and its existing translation is

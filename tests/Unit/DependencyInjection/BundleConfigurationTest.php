@@ -18,6 +18,7 @@ use Gingerminds\MultisiteBundle\GingermindsMultisiteBundle;
 use Gingerminds\MultisiteBundle\Tests\Application\Override\Site as ProjectSite;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Exception\LogicException;
 use Symfony\Component\DependencyInjection\Extension\Extension;
 use Symfony\Component\DependencyInjection\Extension\ExtensionInterface;
 use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
@@ -45,6 +46,18 @@ final class BundleConfigurationTest extends TestCase
             'user_form_sidebar' => ['@GingermindsMultisite/admin/_user_sites.html.twig'],
         ], $core['admin_includes']);
         self::assertArrayHasKey('gingerminds_multisite.translation_cache', $this->merged($container, 'framework')['cache']['pools']);
+        self::assertSame(
+            ['gingerminds_multisite_google_credentials' => ['type' => 'json', 'key' => SiteInterface::GOOGLE_CREDENTIALS_KEY]],
+            $this->merged($container, 'key_management')['doctrine_dbal']['types'],
+        );
+    }
+
+    public function testKeyManagementIsRequired(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('KeyManagementBundle');
+
+        $this->prepend([], keyManagement: false);
     }
 
     public function testTheAdminResourcesAreRegisteredOnLoad(): void
@@ -104,11 +117,16 @@ final class BundleConfigurationTest extends TestCase
     }
 
     /**
-     * @param list<array<string, mixed>> $configs    gingerminds_multisite configurations
-     * @param list<string>               $extensions other registered extensions
+     * @param list<array<string, mixed>> $configs       gingerminds_multisite configurations
+     * @param list<string>               $extensions    other registered extensions
+     * @param bool                       $keyManagement whether KeyManagementBundle is registered
      */
-    private function prepend(array $configs, array $extensions = []): ContainerBuilder
+    private function prepend(array $configs, array $extensions = [], bool $keyManagement = true): ContainerBuilder
     {
+        if ($keyManagement) {
+            $extensions[] = 'key_management';
+        }
+
         $container = new ContainerBuilder();
         $container->setParameter('kernel.secret', 'secret');
         $container->setParameter('kernel.project_dir', __DIR__);

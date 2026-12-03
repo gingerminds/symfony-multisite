@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Gingerminds\MultisiteBundle\Translation;
 
 use Gingerminds\MultisiteBundle\Entity\Site\SiteInterface;
-use Gingerminds\MultisiteBundle\Security\CredentialsEncryptor;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Symfony\Contracts\Cache\CacheInterface;
@@ -24,7 +23,6 @@ class TranslationService
     public function __construct(
         private readonly TranslationSourceInterface $source,
         private readonly TranslationFileParser $parser,
-        private readonly CredentialsEncryptor $encryptor,
         private readonly CacheInterface $cache,
         private readonly bool $enabled,
         private readonly int $cacheTtl,
@@ -102,8 +100,7 @@ class TranslationService
         $path = null;
 
         try {
-            $credentials = $this->encryptor->decrypt((string) $site->getEncryptedGoogleCredentials());
-            $path = $this->source->download((string) $site->getGoogleDriveFileId(), $credentials);
+            $path = $this->source->download((string) $site->getGoogleDriveFileId(), $site->getGoogleCredentials() ?? []);
 
             return $this->parser->parse($path);
         } catch (\Throwable $exception) {
