@@ -8,6 +8,7 @@ use Gingerminds\MultisiteBundle\Context\LanguageContext;
 use Gingerminds\MultisiteBundle\Context\LanguageContextResolver;
 use Gingerminds\MultisiteBundle\Context\SiteContext;
 use Gingerminds\MultisiteBundle\Entity\Language\Language;
+use Gingerminds\MultisiteBundle\Entity\Site\Site;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -46,6 +47,23 @@ final class LanguageContextTest extends TestCase
 
         self::assertSame($expected, $context->ids());
         self::assertSame(2 === \count($expected), $context->fallsBack());
+    }
+
+    /**
+     * Back office display order: the current language, the fallback one, then the other
+     * site languages in the site order, without duplicates.
+     */
+    public function testTheDisplayLanguagesAreTheCurrentTheFallbackThenTheSiteOnes(): void
+    {
+        $site = new Site();
+        $site->setLanguages([$this->language(2, 'fr'), $this->language(3, 'de'), $this->language(1, 'en')]);
+        $siteContext = $this->createStub(SiteContext::class);
+        $siteContext->method('site')->willReturn($site);
+
+        $context = new LanguageContext($siteContext, new LanguageContextResolver(), new RequestStack(), false, 'api');
+        $context->setLanguages($this->language(1, 'en'), $this->language(2, 'fr'));
+
+        self::assertSame([1, 2, 3], $context->displayIds());
     }
 
     private function language(int $id, string $iso): Language

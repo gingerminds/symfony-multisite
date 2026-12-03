@@ -67,14 +67,15 @@ final class TranslatableMetadataListener
 
         $columns = [$column, 'language_id'];
 
-        foreach ($metadata->table['uniqueConstraints'] ?? [] as $constraint) {
-            $declared = $constraint['columns'] ?? [];
+        $constraints = $metadata->table['uniqueConstraints'] ?? [];
 
+        foreach (array_column($constraints, 'columns') as $declared) {
             if (\count($declared) === \count($columns) && [] === array_diff($columns, $declared)) {
                 return;
             }
         }
 
-        $metadata->table['uniqueConstraints'][$metadata->getTableName() . '_language_unique'] ??= ['columns' => $columns];
+        $constraints[$metadata->getTableName() . '_language_unique'] ??= ['columns' => $columns];
+        $metadata->setPrimaryTable(['uniqueConstraints' => $constraints]);
     }
 }

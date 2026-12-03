@@ -21,6 +21,7 @@ final class TranslationsTypeTest extends ApiTestCase
 {
     private Language $fr;
     private Language $en;
+    private Language $de;
 
     protected function setUp(): void
     {
@@ -28,20 +29,20 @@ final class TranslationsTypeTest extends ApiTestCase
 
         $this->fr = $this->fixtures->language('fr');
         $this->en = $this->fixtures->language('en');
-        $this->fixtures->language('de');
+        $this->de = $this->fixtures->language('de');
         self::getContainer()->get(SiteContext::class)->setSite($this->fixtures->site('alpha', [$this->fr, $this->en], $this->fr));
     }
 
-    public function testOneEntryPerSiteLanguageTheDefaultOneRequired(): void
+    public function testOneEntryPerSiteLanguageNoneRequired(): void
     {
         $translations = $this->form(new Article('new'))->get('translations');
 
         self::assertSame([$this->fr->getId(), $this->en->getId()], array_keys($translations->all()));
-        self::assertTrue($translations->get((string) $this->fr->getId())->isRequired());
+        self::assertFalse($translations->get((string) $this->fr->getId())->isRequired());
         self::assertFalse($translations->get((string) $this->en->getId())->isRequired());
     }
 
-    public function testAnOptionalLanguageLeftEmptyIsNotCreated(): void
+    public function testALanguageLeftEmptyIsNotCreated(): void
     {
         $article = new Article('new');
         $form = $this->submit($article, ['fr' => ['title' => 'Actualité', 'slug' => 'actualite'], 'en' => ['title' => '', 'slug' => '']]);
@@ -52,15 +53,41 @@ final class TranslationsTypeTest extends ApiTestCase
         self::assertSame($article, $this->translation($article, $this->fr)?->getTranslatable());
     }
 
-    public function testTheDefaultLanguageIsRequired(): void
+    public function testTheDefaultLanguageMayBeLeftEmpty(): void
     {
-        $form = $this->submit(new Article('new'), ['fr' => ['title' => '', 'slug' => ''], 'en' => ['title' => 'News', 'slug' => 'news']]);
+        $article = new Article('new');
+        $form = $this->submit($article, ['fr' => ['title' => '', 'slug' => ''], 'en' => ['title' => 'News', 'slug' => 'news']]);
 
-        self::assertFalse($form->isValid());
-        self::assertCount(1, $form->get('translations')->get((string) $this->fr->getId())->get('title')->getErrors());
+        self::assertTrue($form->isValid(), (string) $form->getErrors(true));
+        self::assertCount(1, $article->getTranslations());
+        self::assertSame('News', $this->translation($article, $this->en)?->getTitle());
     }
 
-    public function testAnOptionalLanguageStartedIsValidated(): void
+    public function testAtLeastOneLanguageIsRequired(): void
+    {
+        $form = $this->submit(new Article('new'), ['fr' => ['title' => '', 'slug' => ''], 'en' => ['title' => '', 'slug' => '']]);
+
+        self::assertFalse($form->isValid());
+        self::assertSame(['Au moins une langue doit être renseignée.'], $this->messages($form->get('translations')));
+        self::assertSame([], $this->messages($form->get('translations')->get((string) $this->fr->getId())), 'An empty language is not validated.');
+    }
+
+    public function testAPersistedTranslationAbsentFromTheFormCounts(): void
+    {
+        $article = new Article('existing');
+        $translation = new ArticleTranslation();
+        $translation->setLanguage($this->de);
+        $translation->setTitle('Nachricht');
+        $translation->setSlug('nachricht');
+        $article->addTranslation($translation);
+
+        $form = $this->submit($article, ['fr' => ['title' => '', 'slug' => ''], 'en' => ['title' => '', 'slug' => '']]);
+
+        self::assertTrue($form->isValid(), (string) $form->getErrors(true));
+        self::assertSame([$translation], array_values($article->getTranslations()->toArray()));
+    }
+
+    public function testALanguageStartedIsValidated(): void
     {
         $form = $this->submit(new Article('new'), ['fr' => ['title' => 'Actualité', 'slug' => 'actualite'], 'en' => ['title' => 'News', 'slug' => '']]);
 
@@ -68,7 +95,7 @@ final class TranslationsTypeTest extends ApiTestCase
         self::assertCount(1, $form->get('translations')->get((string) $this->en->getId())->get('slug')->getErrors());
     }
 
-    public function testAnOptionalTranslationEmptiedIsRemoved(): void
+    public function testATranslationEmptiedIsRemovedTheDefaultOneToo(): void
     {
         $article = new Article('existing');
         $this->submit($article, ['fr' => ['title' => 'Actualité', 'slug' => 'actualite'], 'en' => ['title' => 'News', 'slug' => 'news']]);
@@ -76,12 +103,23 @@ final class TranslationsTypeTest extends ApiTestCase
         $entityManager->persist($article);
         $entityManager->flush();
 
-        $form = $this->submit($article, ['fr' => ['title' => 'Actualité 2', 'slug' => 'actualite'], 'en' => ['title' => '', 'slug' => '']]);
+        $form = $this->submit($article, ['fr' => ['title' => '', 'slug' => ''], 'en' => ['title' => 'News 2', 'slug' => 'news']]);
         $entityManager->flush();
 
         self::assertTrue($form->isValid(), (string) $form->getErrors(true));
-        self::assertSame(['Actualité 2'], array_map(static fn (TranslationInterface $translation): ?string => $translation instanceof ArticleTranslation ? $translation->getTitle() : null, array_values($article->getTranslations()->toArray())));
+        self::assertSame(['News 2'], array_map(static fn (TranslationInterface $translation): ?string => $translation instanceof ArticleTranslation ? $translation->getTitle() : null, array_values($article->getTranslations()->toArray())));
         self::assertSame(1, $entityManager->getRepository(ArticleTranslation::class)->count([]));
+    }
+
+    public function testEveryTranslationCannotBeEmptied(): void
+    {
+        $article = new Article('existing');
+        $this->submit($article, ['fr' => ['title' => 'Actualité', 'slug' => 'actualite'], 'en' => ['title' => '', 'slug' => '']]);
+
+        $form = $this->submit($article, ['fr' => ['title' => '', 'slug' => ''], 'en' => ['title' => '', 'slug' => '']]);
+
+        self::assertFalse($form->isValid());
+        self::assertSame(['Au moins une langue doit être renseignée.'], $this->messages($form->get('translations')));
     }
 
     public function testEveryLanguageWithoutCurrentSite(): void
@@ -98,7 +136,7 @@ final class TranslationsTypeTest extends ApiTestCase
         $crawler = new Crawler($template->render(['form' => $form->createView()]));
 
         $tabs = $crawler->filter('.gm-translations .nav-tabs .nav-link');
-        self::assertSame(['FR *', 'EN'], $tabs->each(static fn (Crawler $tab): string => trim($tab->text())));
+        self::assertSame(['FR', 'EN'], $tabs->each(static fn (Crawler $tab): string => trim($tab->text())));
         self::assertStringContainsString('active', (string) $tabs->eq(1)->attr('class'), 'The invalid tab is open.');
         self::assertStringContainsString('text-danger', (string) $tabs->eq(1)->attr('class'));
         self::assertCount(1, $crawler->filter('.tab-pane.active #article_translations_' . $this->en->getId() . '_slug'));
@@ -129,6 +167,22 @@ final class TranslationsTypeTest extends ApiTestCase
     private function form(Article $article): FormInterface
     {
         return self::getContainer()->get(FormFactoryInterface::class)->create(ArticleType::class, $article, ['csrf_protection' => false]);
+    }
+
+    /**
+     * @param FormInterface<mixed> $form
+     *
+     * @return list<string>
+     */
+    private function messages(FormInterface $form): array
+    {
+        $messages = [];
+
+        foreach ($form->getErrors() as $error) {
+            $messages[] = $error->getMessage();
+        }
+
+        return $messages;
     }
 
     private function translation(Article $article, Language $language): ?ArticleTranslation

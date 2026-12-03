@@ -115,6 +115,11 @@ class ProductTranslation implements TranslationInterface
   (command), the first one.
 - **A given language**: `getTranslation($language)` (entity or id), falling back to the fallback
   language unless `getTranslation($language, fallback: false)`.
+- **Back office display**: `getDisplayTranslation()` returns the translation in the current
+  language, else the fallback (default) one, else the other languages of the site in order, else
+  the lowest language id: `null` only without translation, as every language of a
+  [form](Forms.md) is optional. For the labels of the admin (`{{ item.displayTranslation.title }}`,
+  `__toString()`), not for the API.
 - `addTranslation()` / `removeTranslation()`; in a form, use [TranslationsType](Forms.md).
 
 A deliberate in-house design, close to KnpLabs DoctrineBehaviors Translatable: the same tables

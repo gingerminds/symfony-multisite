@@ -13,7 +13,7 @@ use Gingerminds\MultisiteBundle\Model\SiteContextedInterface;
 use Gingerminds\MultisiteBundle\Model\TranslatableInterface;
 
 /**
- * Gives the TranslatableInterface entities the current languages (lazily resolved),
+ * Gives the TranslatableInterface entities the current and display languages (lazily resolved),
  * and the current site to a new SiteContextedInterface entity without site.
  */
 final readonly class ContextEntityListener
@@ -42,7 +42,7 @@ final readonly class ContextEntityListener
     private function setTranslationLanguages(object $entity): void
     {
         if ($entity instanceof TranslatableInterface) {
-            $entity->setTranslationLanguages($this->languageContext->ids(...));
+            $entity->setTranslationLanguages($this->languageContext->ids(...), $this->languageContext->displayIds(...));
         }
     }
 }

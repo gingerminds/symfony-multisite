@@ -33,6 +33,11 @@ trait TranslatableTrait
      */
     private ?\Closure $translationLanguages = null;
 
+    /**
+     * @var (\Closure(): list<int>)|null
+     */
+    private ?\Closure $displayLanguages = null;
+
     public static function getTranslationEntityClass(): string
     {
         $class = static::class . 'Translation';
@@ -102,9 +107,31 @@ trait TranslatableTrait
         return null !== $fallbackId ? $this->findTranslation($fallbackId) : null;
     }
 
-    public function setTranslationLanguages(\Closure $languageIds): void
+    /**
+     * The translation to display in the back office: in the current language, else the
+     * fallback (default) one, else the other site languages in order; without them, the
+     * translation of the lowest language id. Null only without translation.
+     */
+    public function getDisplayTranslation(): ?TranslationInterface
+    {
+        foreach (null !== $this->displayLanguages ? ($this->displayLanguages)() : [] as $id) {
+            $translation = $this->findTranslation($id);
+
+            if (null !== $translation) {
+                return $translation;
+            }
+        }
+
+        $translations = $this->getTranslations()->toArray();
+        usort($translations, static fn (TranslationInterface $a, TranslationInterface $b): int => ($a->getLanguage()?->getId() ?? \PHP_INT_MAX) <=> ($b->getLanguage()?->getId() ?? \PHP_INT_MAX));
+
+        return $translations[0] ?? null;
+    }
+
+    public function setTranslationLanguages(\Closure $languageIds, ?\Closure $displayLanguageIds = null): void
     {
         $this->translationLanguages = $languageIds;
+        $this->displayLanguages = $displayLanguageIds;
     }
 
     private function findTranslation(LanguageInterface|int $language): ?TranslationInterface

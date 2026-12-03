@@ -10,6 +10,7 @@ use Gingerminds\CoreBundle\Cache\CacheContextResolverInterface;
 use Gingerminds\MultisiteBundle\Cache\SiteLanguageCacheContextResolver;
 use Gingerminds\MultisiteBundle\Context\LanguageContext;
 use Gingerminds\MultisiteBundle\Context\SiteContext;
+use Gingerminds\MultisiteBundle\Entity\Language\Language;
 use Gingerminds\MultisiteBundle\Entity\Site\Site;
 use Gingerminds\MultisiteBundle\Tests\Application\Entity\Article;
 use Gingerminds\MultisiteBundle\Tests\Application\Entity\ArticleTranslation;
@@ -103,6 +104,33 @@ final class ContextServicesTest extends ApiTestCase
         self::assertSame($article, $article->getTranslation($fr)?->getTranslatable());
     }
 
+    public function testTheDisplayTranslationFallsBackOnTheSiteLanguagesThenAnyOne(): void
+    {
+        $fr = $this->fixtures->language('fr');
+        $en = $this->fixtures->language('en');
+        $de = $this->fixtures->language('de');
+        $it = $this->fixtures->language('it');
+        $this->siteContext()->setSite($this->fixtures->site('alpha', [$fr, $en, $de], $fr));
+        $this->languageContext()->setLanguages($en, $fr);
+
+        $article = $this->article(['it' => $it, 'de' => $de]);
+        $this->entityManager()->persist($article);
+        $this->entityManager()->flush();
+
+        self::assertNull($article->getTitle(), 'The current translation does not fall back on any language.');
+        self::assertSame('title de', $this->title($article->getDisplayTranslation()), 'Neither current nor default: a site language.');
+
+        $article->addTranslation($this->translation($fr, 'fr'));
+        self::assertSame('title fr', $this->title($article->getDisplayTranslation()), 'The default language before the other site languages.');
+
+        $article->addTranslation($this->translation($en, 'en'));
+        self::assertSame('title en', $this->title($article->getDisplayTranslation()), 'The current language first.');
+
+        // Not loaded nor persisted (no language context), `it` added first: the lowest language id (de).
+        self::assertSame('title de', $this->title($this->article(['it' => $it, 'de' => $de])->getDisplayTranslation()));
+        self::assertNull(new Article('empty')->getDisplayTranslation());
+    }
+
     public function testMappingConventions(): void
     {
         $translation = $this->entityManager()->getClassMetadata(ArticleTranslation::class);
@@ -124,6 +152,35 @@ final class ContextServicesTest extends ApiTestCase
         self::assertSame('language_document', $languages->joinTable->name);
         self::assertSame(['document_id', 'language_id'], $languages->joinTableColumns);
         self::assertSame('SET NULL', $document->getAssociationMapping('site')->joinColumns[0]->onDelete ?? null);
+    }
+
+    /**
+     * A new, unpersisted article with one translation per language, in the given order.
+     *
+     * @param array<string, Language> $languages by ISO code
+     */
+    private function article(array $languages): Article
+    {
+        $article = new Article('translated');
+
+        foreach ($languages as $iso => $language) {
+            $article->addTranslation($this->translation($language, $iso));
+        }
+
+        return $article;
+    }
+
+    /**
+     * A new article translation in `$language`, titled `title <iso>` with the slug `slug-<iso>`.
+     */
+    private function translation(Language $language, string $iso): ArticleTranslation
+    {
+        $translation = new ArticleTranslation();
+        $translation->setLanguage($language);
+        $translation->setTitle('title ' . $iso);
+        $translation->setSlug('slug-' . $iso);
+
+        return $translation;
     }
 
     private function title(?object $translation): ?string
