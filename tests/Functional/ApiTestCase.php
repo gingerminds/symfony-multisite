@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Gingerminds\MultisiteBundle\Tests\Functional;
 
-use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -19,7 +19,7 @@ abstract class ApiTestCase extends WebTestCase
         $this->client = static::createClient();
         $container = static::getContainer();
         $this->fixtures = new Fixtures(
-            $container->get(EntityManagerInterface::class),
+            $container->get(ManagerRegistry::class),
             $container->get(UserPasswordHasherInterface::class),
         );
     }

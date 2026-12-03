@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Requires Symfony 8.2 and `gingerminds/symfony-core` 1.11 (CSRF listener of Symfony 8.2).
 - **Every language of `TranslationsType` is optional** (`gingerminds/laravel-multisite` #50806):
   the default language is no longer required (no `*` on its tab), a language filled in is
   validated, one left empty is neither created nor validated and its existing translation is
