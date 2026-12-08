@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Gingerminds\MultisiteBundle\Tests\Functional;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
 use Gingerminds\CoreBundle\Entity\Permission\Permission;
 use Gingerminds\CoreBundle\Entity\Role\Role;
 use Gingerminds\CoreBundle\Entity\Security\ApiToken;
@@ -17,26 +18,37 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 /**
  * Small object mother for functional tests (wrapped in a rolled back
  * transaction by DAMADoctrineTestBundle).
+ *
+ * The entity manager is read from the registry at each call: since Symfony 8.2 a request of the
+ * test client resets it, and a manager kept from setUp() would no longer be the repositories' one.
  */
 final readonly class Fixtures
 {
     public const string PASSWORD = 'password123';
 
     public function __construct(
-        private EntityManagerInterface $entityManager,
+        private ManagerRegistry $registry,
         private UserPasswordHasherInterface $passwordHasher,
     ) {
     }
 
+    private function entityManager(): EntityManagerInterface
+    {
+        $manager = $this->registry->getManager();
+        \assert($manager instanceof EntityManagerInterface);
+
+        return $manager;
+    }
+
     public function permission(string $name): Permission
     {
-        $permission = $this->entityManager->getRepository(Permission::class)->findOneBy(['name' => $name]);
+        $permission = $this->entityManager()->getRepository(Permission::class)->findOneBy(['name' => $name]);
 
         if (null === $permission) {
             $permission = new Permission();
             $permission->setName($name);
-            $this->entityManager->persist($permission);
-            $this->entityManager->flush();
+            $this->entityManager()->persist($permission);
+            $this->entityManager()->flush();
         }
 
         return $permission;
@@ -54,8 +66,8 @@ final readonly class Fixtures
             $role->addPermission($this->permission($permission));
         }
 
-        $this->entityManager->persist($role);
-        $this->entityManager->flush();
+        $this->entityManager()->persist($role);
+        $this->entityManager()->flush();
 
         return $role;
     }
@@ -83,9 +95,9 @@ final readonly class Fixtures
         $contributor->setLastname(ucfirst(strtok($email, '@') ?: 'Last'));
         $contributor->setUser($user);
 
-        $this->entityManager->persist($user);
-        $this->entityManager->persist($contributor);
-        $this->entityManager->flush();
+        $this->entityManager()->persist($user);
+        $this->entityManager()->persist($contributor);
+        $this->entityManager()->flush();
 
         return $user;
     }
@@ -93,8 +105,8 @@ final readonly class Fixtures
     public function token(User $user): string
     {
         $plain = ApiToken::generatePlainToken();
-        $this->entityManager->persist(new ApiToken($user, 'test', $plain));
-        $this->entityManager->flush();
+        $this->entityManager()->persist(new ApiToken($user, 'test', $plain));
+        $this->entityManager()->flush();
 
         return $plain;
     }
@@ -104,8 +116,8 @@ final readonly class Fixtures
         $language = new Language();
         $language->setIso($iso);
         $language->setLabel($label ?? strtoupper($iso));
-        $this->entityManager->persist($language);
-        $this->entityManager->flush();
+        $this->entityManager()->persist($language);
+        $this->entityManager()->flush();
 
         return $language;
     }
@@ -120,8 +132,8 @@ final readonly class Fixtures
         $site->setUrl($url);
         $site->setLanguages($languages);
         $site->setDefaultLanguage($default);
-        $this->entityManager->persist($site);
-        $this->entityManager->flush();
+        $this->entityManager()->persist($site);
+        $this->entityManager()->flush();
 
         return $site;
     }

@@ -7,7 +7,6 @@ namespace Gingerminds\MultisiteBundle\Tests\Functional\Admin;
 use Doctrine\ORM\EntityManagerInterface;
 use Gingerminds\MultisiteBundle\Entity\Language\LanguageInterface;
 use Gingerminds\MultisiteBundle\Entity\Site\Site;
-use Gingerminds\MultisiteBundle\Security\CredentialsEncryptor;
 use Gingerminds\MultisiteBundle\Tests\Functional\ApiTestCase;
 
 final class SiteAdminTest extends ApiTestCase
@@ -96,11 +95,12 @@ final class SiteAdminTest extends ApiTestCase
         self::assertSame('en', $site->getDefaultLanguage()?->getIso());
         self::assertSame(['https://shop.brand.example.com', 'https://www.brand.example.com'], $site->getFrontUrlValues());
         self::assertSame('drive-file', $site->getGoogleDriveFileId());
-        self::assertStringNotContainsString('secret', (string) $site->getEncryptedGoogleCredentials());
-        self::assertSame(
-            json_decode(self::CREDENTIALS, true),
-            self::getContainer()->get(CredentialsEncryptor::class)->decrypt((string) $site->getEncryptedGoogleCredentials()),
-        );
+        self::assertSame(json_decode(self::CREDENTIALS, true), $site->getGoogleCredentials());
+        // Encrypted at rest (#[Encrypted]): the column holds no part of the JSON.
+        $stored = $this->entityManager()->getConnection()->fetchOne('SELECT google_service_account_credentials FROM sites WHERE id = ?', [$site->getId()]);
+        self::assertIsString($stored);
+        self::assertStringNotContainsString('secret', $stored);
+        self::assertStringNotContainsString('service_account', $stored);
     }
 
     public function testEditKeepsTheCredentialsWhenLeftBlankAndSyncsTheRelations(): void
@@ -109,7 +109,7 @@ final class SiteAdminTest extends ApiTestCase
         $en = $this->fixtures->language('en');
         $site = $this->fixtures->site('brand', [$fr, $en], $fr);
         $site->setFrontUrlValues(['https://old.example.com', 'https://kept.example.com']);
-        $site->setEncryptedGoogleCredentials('v1:stored');
+        $site->setGoogleCredentials(['type' => 'stored']);
         $this->entityManager()->flush();
         $this->client->loginUser($this->fixtures->user('editor@example.com', superAdmin: true), 'admin');
 
@@ -128,7 +128,7 @@ final class SiteAdminTest extends ApiTestCase
         self::assertSame(['en'], array_map(static fn (LanguageInterface $language): ?string => $language->getIso(), $site->getLanguages()));
         self::assertSame('en', $site->getDefaultLanguage()?->getIso());
         self::assertSame(['https://kept.example.com', 'https://new.example.com'], $site->getFrontUrlValues());
-        self::assertSame('v1:stored', $site->getEncryptedGoogleCredentials());
+        self::assertSame(['type' => 'stored'], $site->getGoogleCredentials());
     }
 
     public function testInvalidSubmissionsAreRejected(): void

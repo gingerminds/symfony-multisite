@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Gingerminds\MultisiteBundle\Tests\Unit\Translation;
 
 use Gingerminds\MultisiteBundle\Entity\Site\Site;
-use Gingerminds\MultisiteBundle\Security\CredentialsEncryptor;
 use Gingerminds\MultisiteBundle\Tests\Application\Translation\FakeTranslationSource;
 use Gingerminds\MultisiteBundle\Translation\TranslationFileParser;
 use Gingerminds\MultisiteBundle\Translation\TranslationService;
@@ -37,14 +36,14 @@ final class TranslationServiceTest extends TestCase
 
     private function service(bool $enabled): TranslationService
     {
-        return new TranslationService(new FakeTranslationSource(), new TranslationFileParser(), new CredentialsEncryptor('secret'), new ArrayAdapter(), $enabled, 300);
+        return new TranslationService(new FakeTranslationSource(), new TranslationFileParser(), new ArrayAdapter(), $enabled, 300);
     }
 
     private function site(): Site
     {
         $site = new Site();
         $site->setGoogleDriveFileId('drive');
-        $site->setEncryptedGoogleCredentials(new CredentialsEncryptor('secret')->encrypt(['type' => 'service_account']));
+        $site->setGoogleCredentials(['type' => 'service_account']);
 
         return $site;
     }

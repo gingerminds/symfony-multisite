@@ -8,7 +8,6 @@ use Gingerminds\CoreBundle\Resource\ResourceRegistry;
 use Gingerminds\MultisiteBundle\Entity\Language\LanguageInterface;
 use Gingerminds\MultisiteBundle\Entity\Site\SiteInterface;
 use Gingerminds\MultisiteBundle\Form\DataTransformer\LinesToArrayTransformer;
-use Gingerminds\MultisiteBundle\Security\CredentialsEncryptor;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
@@ -30,7 +29,6 @@ class SiteType extends AbstractType
     public function __construct(
         protected readonly ResourceRegistry $resources,
         protected readonly bool $translationEnabled,
-        protected readonly CredentialsEncryptor $encryptor,
     ) {
     }
 
@@ -109,7 +107,7 @@ class SiteType extends AbstractType
         $decoded = null !== $credentials && '' !== trim($credentials) ? json_decode($credentials, true) : null;
 
         if (\is_array($decoded)) {
-            $site->setEncryptedGoogleCredentials($this->encryptor->encrypt($decoded));
+            $site->setGoogleCredentials($decoded);
         }
     }
 

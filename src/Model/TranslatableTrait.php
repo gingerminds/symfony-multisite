@@ -123,7 +123,10 @@ trait TranslatableTrait
         }
 
         $translations = $this->getTranslations()->toArray();
-        usort($translations, static fn (TranslationInterface $a, TranslationInterface $b): int => ($a->getLanguage()?->getId() ?? \PHP_INT_MAX) <=> ($b->getLanguage()?->getId() ?? \PHP_INT_MAX));
+        usort(
+            $translations,
+            static fn (TranslationInterface $a, TranslationInterface $b): int => ($a->getLanguage()?->getId() ?? \PHP_INT_MAX) <=> ($b->getLanguage()?->getId() ?? \PHP_INT_MAX),
+        );
 
         return $translations[0] ?? null;
     }

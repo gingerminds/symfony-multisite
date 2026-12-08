@@ -24,7 +24,7 @@ final class SiteApiTest extends ApiTestCase
         $site = $this->fixtures->site('alpha', [$fr, $en], $en, 'https://alpha.example.com');
         $site->setFrontUrlValues(['https://www.alpha.example.com']);
         $site->setGoogleDriveFileId('drive-file');
-        $site->setEncryptedGoogleCredentials('v1:secret');
+        $site->setGoogleCredentials(['private_key' => 'secret']);
         self::getContainer()->get('doctrine')->getManager()->flush();
 
         $data = $this->api('GET', '/api/sites');

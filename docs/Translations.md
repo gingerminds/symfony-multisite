@@ -11,9 +11,11 @@ your entities) are read "live" from an xlsx spreadsheet on Google Drive, with a 
 3. In the admin, on the site form, **Front translations** card: the Google Drive file id (in the
    URL: `https://docs.google.com/spreadsheets/d/<file id>/edit`) and the JSON key.
 
-The JSON key is encrypted with `APP_SECRET` (`translation.encryption_key`) and never redisplayed:
-left blank, the saved credentials are kept. Changing `APP_SECRET` makes them unreadable: paste
-the key again.
+The JSON key is encrypted at rest by Doctrine (`#[Encrypted]` of Symfony KeyManagement, key
+`gingerminds_multisite.google_credentials`, see [Installation](Installation.md#1-require-the-bundle))
+and never redisplayed: left blank, the saved credentials are kept. A lost or changed key makes
+them unreadable: paste the JSON key again. `SiteInterface::getGoogleCredentials()` returns it
+decrypted.
 
 ## Spreadsheet
 
