@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Gingerminds\MultisiteBundle\Entity\Site;
 
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\KeyManagement\Bridge\DoctrineOrm\Attribute\Encrypted;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -16,8 +18,12 @@ trait SiteGoogleDriveTrait
     #[Assert\Length(max: 255)]
     protected ?string $googleDriveFileId = null;
 
-    #[ORM\Column(type: 'text', nullable: true)]
-    protected ?string $googleServiceAccountCredentials = null;
+    /**
+     * @var array<string, mixed>|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    #[Encrypted(key: SiteInterface::GOOGLE_CREDENTIALS_KEY)]
+    protected ?array $googleServiceAccountCredentials = null;
 
     public function getGoogleDriveFileId(): ?string
     {
@@ -29,18 +35,24 @@ trait SiteGoogleDriveTrait
         $this->googleDriveFileId = null === $fileId || '' === trim($fileId) ? null : trim($fileId);
     }
 
-    public function getEncryptedGoogleCredentials(): ?string
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function getGoogleCredentials(): ?array
     {
         return $this->googleServiceAccountCredentials;
     }
 
-    public function setEncryptedGoogleCredentials(?string $credentials): void
+    /**
+     * @param array<string, mixed>|null $credentials
+     */
+    public function setGoogleCredentials(?array $credentials): void
     {
-        $this->googleServiceAccountCredentials = $credentials;
+        $this->googleServiceAccountCredentials = [] === $credentials ? null : $credentials;
     }
 
     public function hasGoogleCredentials(): bool
     {
-        return null !== $this->googleServiceAccountCredentials && '' !== $this->googleServiceAccountCredentials;
+        return null !== $this->googleServiceAccountCredentials;
     }
 }
